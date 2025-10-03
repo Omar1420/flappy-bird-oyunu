@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flappy Bird</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100%;
+      background: #000;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  // 🎵 Arka Plan Müziği
+  const bgMusic = new Audio("background.mp3"); // aynı klasöre koy!
+  bgMusic.loop = true;
+  bgMusic.volume = 0.5;
+
+  // Görseller
+  const bgImg = new Image();
+  bgImg.src = "rt.jpg";
+
+  const dragonImg = new Image();
+  dragonImg.src = "dragon.png";
+
+  const pipeImg = new Image();
+  pipeImg.src = "br.png";
+
+  const dragon = {
+    x: 150,
+    y: canvas.height / 2,
+    width: 90,
+    height: 75,
+    velocity: -1,
+    gravity: 0.075,
+    lift: -3
+  };
+
+  let pipes = [];
+  const pipeGap = 260;
+  const pipeWidth = 80;
+  let frame = 0;
+  let score = 0;
+  let gameOver = false;
+
+  function drawBackground() {
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  }
+
+  function drawDragon() {
+    ctx.drawImage(dragonImg, dragon.x, dragon.y, dragon.width, dragon.height);
+  }
+
+  function drawPipes() {
+    pipes.forEach(pipe => {
+      ctx.save();
+      ctx.translate(pipe.x + pipeWidth / 2, pipe.top / 2);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(pipeImg, -pipeWidth / 2, -pipe.top / 2, pipeWidth, pipe.top);
+      ctx.restore();
+
+      ctx.drawImage(pipeImg, pipe.x, pipe.top + pipeGap, pipeWidth, canvas.height - pipe.top - pipeGap);
+    });
+  }
+
+  function drawScore() {
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 28px Arial";
+    ctx.fillText("Skor: " + score, 20, 40);
+  }
+
+  function update() {
+    if (gameOver) return;
+
+    dragon.velocity += dragon.gravity;
+    dragon.y += dragon.velocity;
+
+    if (frame % 175 === 0) {
+      const top = Math.random() * (canvas.height - pipeGap - 100) + 50;
+      pipes.push({ x: canvas.width, top });
+    }
+
+    pipes.forEach(pipe => {
+      pipe.x -= 2;
+
+if (pipe.x + pipeWidth === dragon.x) {
+  score++;
+}
+
+// Çarpışma için hassas kontrol
+const pipeTop = {
+  x: pipe.x,
+  y: 0,
+  width: pipeWidth,
+  height: pipe.top
+};
+
+const pipeBottom = {
+  x: pipe.x,
+  y: pipe.top + pipeGap,
+  width: pipeWidth,
+  height: canvas.height - pipe.top - pipeGap
+};
+
+const dragonBox = {
+  x: dragon.x,
+  y: dragon.y,
+  width: dragon.width,
+  height: dragon.height
+};
+
+function isColliding(a, b) {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+if (isColliding(dragonBox, pipeTop) || isColliding(dragonBox, pipeBottom)) {
+  gameOver = true;
+  bgMusic.pause();
+}
+});
+   
+
+    if (dragon.y + dragon.height > canvas.height || dragon.y < 0) {
+      gameOver = true;
+      bgMusic.pause();
+    }
+
+    pipes = pipes.filter(pipe => pipe.x + pipeWidth > 0);
+    frame++;
+  }
+
+  function draw() {
+    drawBackground();
+    drawDragon();
+    drawPipes();
+    drawScore();
+
+    if (gameOver) {
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(0, canvas.height / 2 - 60, canvas.width, 120);
+      ctx.fillStyle = "white";
+      ctx.font = "bold 48px Arial";
+      ctx.fillText("Game Over", canvas.width / 2 - 130, canvas.height / 2);
+      ctx.font = "24px Arial";
+      ctx.fillText("Boşluk tuşuna ya da tıkla → yeniden başlat", canvas.width / 2 - 200, canvas.height / 2 + 40);
+    }
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function restartGame() {
+    dragon.y = canvas.height / 2;
+    dragon.velocity = 0;
+    pipes = [];
+    score = 0;
+    frame = 0;
+    gameOver = false;
+    bgMusic.currentTime = 0;
+    bgMusic.play();
+  }
+
+  function flap() {
+    dragon.velocity = dragon.lift;
+
+    // Kullanıcı ilk kez dokunduğunda müziği başlat
+    if (bgMusic.paused && !gameOver) {
+      bgMusic.play();
+    }
+
+    if (gameOver) restartGame();
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") flap();
+  });
+
+  canvas.addEventListener("mousedown", flap);
+  canvas.addEventListener("touchstart", flap);
+
+  loop();
+</script>
+</body>
+</html>
